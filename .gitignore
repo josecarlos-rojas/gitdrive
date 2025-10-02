@@ -1,0 +1,20 @@
+# Archivos
+.Rhistory
+.Rprofile
+.Rproj.user/
+desktop.ini
+*.Rproj
+*.RData
+**/.ipynb_checkpoints/
+**/__pycache__/
+**/cache/
+
+# Carpetas
+data/
+rawdata/
+resultados/
+tests/
+docs/
+mapas/
+revisiones/
+figuras/
