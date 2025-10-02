@@ -5,6 +5,7 @@ import shutil
 import threading
 import subprocess
 import json
+import shlex
 from pathlib import Path
 
 
@@ -818,15 +819,19 @@ figuras/
             messagebox.showerror("Error", "Por favor, selecciona la ruta del repositorio")
             return
         
-        commit_msg = simpledialog.askstring("Commit", "Mensaje del commit:")
+        commit_msg = simpledialog.askstring("Commit", "Mensaje principal del commit:")
         if not commit_msg:
             return
         
-        thread = threading.Thread(target=self.perform_git_commit, args=(commit_msg,))
+        # Preguntar por mensaje adicional (opcional)
+        additional_msg = simpledialog.askstring("Commit - Mensaje Adicional", 
+                                               "Mensaje adicional (opcional, presiona Cancelar para omitir):")
+        
+        thread = threading.Thread(target=self.perform_git_commit, args=(commit_msg, additional_msg))
         thread.daemon = True
         thread.start()
     
-    def perform_git_commit(self, commit_msg):
+    def perform_git_commit(self, commit_msg, additional_msg=None):
         self.log_message_github("=== HACIENDO COMMIT ===")
         
         # Add todos los cambios
@@ -834,8 +839,17 @@ figuras/
         if output_add:
             self.log_message_github(output_add)
         
+        # Construir comando de commit
+        commit_command = ['commit', '-m', commit_msg]
+        if additional_msg and additional_msg.strip():
+            commit_command.extend(['-m', additional_msg])
+            self.log_message_github(f"📝 Mensaje principal: {commit_msg}")
+            self.log_message_github(f"📄 Mensaje adicional: {additional_msg}")
+        else:
+            self.log_message_github(f"📝 Mensaje: {commit_msg}")
+        
         # Commit
-        output_commit = self.run_git_command(['commit', '-m', commit_msg])
+        output_commit = self.run_git_command(commit_command)
         self.log_message_github(output_commit if output_commit else "✅ Commit realizado correctamente")
     
     def github_pull(self):
@@ -1013,9 +1027,14 @@ figuras/
     
     def perform_custom_command(self, command):
         self.log_message_github(f"=== EJECUTANDO: git {command} ===")
-        command_parts = command.split()
-        output = self.run_git_command(command_parts)
-        self.log_message_github(output if output else "Comando ejecutado (sin salida)")
+        try:
+            # Usar shlex para manejar correctamente las comillas y espacios
+            command_parts = shlex.split(command)
+            output = self.run_git_command(command_parts)
+            self.log_message_github(output if output else "Comando ejecutado (sin salida)")
+        except ValueError as e:
+            self.log_message_github(f"Error al procesar el comando: {str(e)}")
+            self.log_message_github("Tip: Verifica que las comillas estén balanceadas")
     
     # ... (los métodos save_config, load_config, etc. se mantienen igual)
 
